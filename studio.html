@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GOEF Studio</title><link rel="stylesheet" href="studio.css"><script defer src="studio.js"></script></head>
+<title>GOEF Studio</title><link rel="stylesheet" href="studio.css"><script defer src="studio.js"></script><link rel="stylesheet" href="modules.css"><script defer src="modules.js"></script></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 42 42" width="36" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="21" r="16"/><path d="M7 13h18l9 16H16zM16 29l9-16"/><circle cx="25" cy="13" r="3" fill="currentColor"/></svg>GOEF <span>Studio</span></div>
-<button id="new">＋ Nuova chat</button></header>
+<div class="topactions"><button id="openModules">Moduli <span>8</span></button><button id="new">＋ Nuova chat</button></div></header>
 <main>
 <section>
 <div class="bar"><span id="dot"></span><strong id="active">Ollama locale</strong><span id="modelName"></span><button id="settings">Configura</button></div>
@@ -45,4 +45,7 @@
 <div class="line">Limite per turno<strong id="limit">1 azione</strong></div>
 <hr><p>Cronologia senza limite di turni. Il contesto del modello è limitato. GOEF registra le sessioni sul PC in SQLite. Evita dati sensibili nei messaggi.</p>
 </aside>
-</main></body></html>
+</main><dialog id="modules">
+<div class="mhead"><div><strong>Laboratorio GOEF</strong><small id="mprofile"></small></div><button id="closeModules" aria-label="Chiudi">×</button></div>
+<div class="mgrid"><nav id="mnav"></nav><div id="mcontent"><div id="mstatus" role="status"></div><div id="mbody"></div></div></div>
+</dialog></body></html>

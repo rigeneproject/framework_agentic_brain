@@ -7,6 +7,34 @@ Su Windows apri Ollama e fai doppio clic su **Avvia_GOEF.cmd**. Su altri sistemi
 - **Chat** distinta per coppia provider e modello. Ogni turno completato in Studio viene associato alla conversazione corrente. Il menu Conversazioni sul PC permette di riaprire le chat, con pagine di 30 turni e senza un tetto complessivo. Il contesto recente inviato al modello resta limitato a circa 4800 caratteri JSON in locale e 24000 nel cloud. Nel runtime rimangono i limiti separati per singolo messaggio, risposta e numero di azioni. Il modello riceve anche profilo GOEF e ricevute. Una azione per turno locale normale, fino a quattro in modalità agentica e nel cloud. Espandi ogni risposta per verificare piano, limiti e ricevute.
 - **Privacy** Usa il servizio su un computer fidato. Non esporlo in rete. Non incollare segreti nella chat. Nuova chat azzera il contesto attivo. Ricaricando la pagina si perdono chiavi e autorizzazioni attive nella scheda. Nuova chat conserva le conversazioni precedenti. Le registrazioni del runtime in runs/brain.sqlite3 rimangono in chiaro sul PC. Nei profili cloud la chiave dimenticata va reinserita. I messaggi con formato non valido vengono bloccati.
 
+## Laboratorio GOEF · otto moduli
+
+Apri **Moduli** nella barra superiore. Con un profilo attivo le configurazioni e gli esiti sono separati per provider, modello e conversazione. Senza profilo il laboratorio usa uno spazio offline separato. Completa almeno un turno per conservare la conversazione nell’elenco. Le impostazioni del laboratorio si applicano a Studio. Il client CLI continua a usare il profilo base.
+
+| Modulo | Funzione verificabile |
+|---|---|
+| Genoma ed epigenoma | Verifica del manifest e dell’impronta del GENOME.json. Chat, operazioni sui file e feedback generano proposte da un catalogo chiuso di strategie. Approva, scarta o annulla. Le revisioni restano in SQLite e modificano le istruzioni dei turni successivi |
+| Obiettivi | Nove obiettivi collegati. La priorità scelta vincola il piano e suggerisce l’esperimento. La valutazione umana di utilità non dimostra il raggiungimento del target |
+| Aree cerebrali | Dieci aree descritte dal grafo di progetto. Quattro ruoli orientano il singolo modello. Gli altri nodi mostrano operazioni e responsabilità di base. Il riepilogo indica azioni e impostazioni realmente usate, senza inferire stati mentali |
+| Skill | Quattro trasformazioni testuali, concatenazione fino a sei passaggi, massimo 32 fusioni per conversazione. Quattro test di equivalenza per candidata. L’abilitazione richiede una decisione umana. Disabilitare una fusione non rimuove le sequenze di primitive già copiate in altre fusioni |
+| Plugin | Catalogo dei nove strumenti interni con blocco applicato anche alla chat. Prova la composizione skill → count. Il permesso sulla cartella resta necessario. Nessuna installazione di codice o integrazione MCP automatica |
+| Attività | Sei operazioni dipendenti, eseguite in ordine topologico. Un ciclo verifica integrità, osserva episodi, calcola associazioni e copertura degli obiettivi, propone una fusione e consolida ipotesi. Conserva gli ultimi 20 rapporti |
+| Algoritmi | Somma, conteggio, metriche E001 e consultazione degli obiettivi senza chiamate al modello |
+| Memoria | Grafo lessicale ricostruito dagli ultimi 100 episodi della chat con fino a 150 relazioni. Il ruolo associativo può richiamare tag da tre episodi pertinenti. Le ipotesi rimangono in revisione e non diventano istruzioni |
+
+### Prova pratica
+
+1. Scrivi due richieste con un tema comune, per esempio “memoria delle città” e “memoria collettiva delle reti”. In **Memoria associativa** verifica i tag e valuta un episodio.
+2. In **Genoma ed epigenoma** approva una proposta. Dopo un nuovo turno apri **Aree cerebrali** per verificarne l’applicazione. Annullala per tornare alla strategia precedente.
+3. In **Grafo delle skill** fondi minuscole e unici. Prova “A a B”, verifica “a b” e abilita la candidata. In **Rete dei plugin** controlla che il conteggio restituisca due parole.
+4. In **Attività pianificate** scegli una singola esecuzione oppure attiva esplicitamente la frequenza desiderata. Nessun ciclo è attivo all’avvio. Il timer opera solo con la scheda aperta e può subire ritardi. Cambiare profilo o chat, ricaricare o chiudere la scheda lo termina. STOP impedisce nuovi cicli e turni. Una chiamata già trasmessa può concludersi.
+5. Con Ollama locale e almeno due episodi, la rielaborazione creativa opzionale invia al modello solo i tag e gli obiettivi della coppia selezionata. Una chiamata per ciclo, senza strumenti, rete esterna o accesso ai file. Il controllo verifica la presenza di ipotesi e prova, non la loro validità scientifica.
+
+### Revisione del genoma
+
+Il runtime non offre una funzione per modificare il genoma. Per una revisione umana lavorare su un ramo di prova, rivedere le differenze, aggiornare i manifest, la prova riproducibile e il valore PIN in cortex.py. Eseguire `python -m unittest`, `python goef.py verify seed` e `python goef.py verify evidence` prima dell’integrazione. Questi controlli rilevano variazioni dei dati rispetto alla versione distribuita, senza proteggere da un amministratore che riscriva il codice stesso.
+
+
 ## Modalità agentica su PC
 
 Con il modello attivo seleziona **Sola lettura** o **Lettura e scrittura con conferma**, poi **Scegli cartella**. Il selettore nativo richiede Python con Tk. Usa una cartella locale dedicata, fuori dal progetto GOEF, senza segreti né altri programmi che ne cambiano i percorsi. La radice del disco, la home e il progetto GOEF non sono selezionabili. Il modello non sceglie la radice. Il permesso dura un’ora e si può revocare subito. Passare ad altra chat o configurazione disattiva la concessione. La scadenza riguarda i nuovi accessi e non ritira dati già letti.

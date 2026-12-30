@@ -19,6 +19,7 @@ function revoke(){
   document.querySelectorAll(".save").forEach(el=>el.remove());
 }
 function reset(){
+  window.stopCycles?.();
   revision++;
   revoke();
   thread="";
@@ -35,7 +36,9 @@ async function restore(selected){
     const list=await request("/threads",profile());
     if(rev!==revision)return;
     const match=selected?list.find(x=>x.id===selected):list[0];
-    thread=match?.id||crypto.randomUUID();
+    const draftKey="goef-draft:"+channel(current);
+    thread=match?.id||(!selected&&sessionStorage.getItem(draftKey))||crypto.randomUUID();
+    sessionStorage.setItem(draftKey,thread);
     $("threads").replaceChildren();
     if(!match)$("threads").add(new Option("Nuova conversazione",thread));
     list.forEach(t=>$("threads").add(new Option(t.title+" · "+t.turns,t.id)));
@@ -146,6 +149,12 @@ function message(user,answer,access){
   }else{
     row(wrap,"strong","GOEF  ·  "+current.model);
     row(wrap,"div",answer.answer);
+    for(const r of answer.receipts){
+      if(r.tool==="sum"||r.tool==="count"||r.tool==="skill"){
+        const value=typeof r.result==="object"?JSON.stringify(r.result):String(r.result);
+        row(wrap,"p",r.tool+" · "+value.slice(0,200)+(value.length>200?"…":""));
+      }
+    }
     const d=row(wrap,"details","");
     row(d,"summary","Piano, limiti e ricevute ("+answer.receipts.length+")");
     if(grant&&access===grant.token){
@@ -255,6 +264,7 @@ $("prompt").onsubmit=async e=>{
     if(reply.phase!=="done")throw Error("Turno incompleto");
     history.push({user:task,reply,access:token});
     total++;actionCount+=reply.receipts.length;
+    window.notifyModules?.();
     const option=$("threads").selectedOptions[0];
     option.textContent=(total===1?task.slice(0,60):option.textContent.replace(/ · [0-9]+$/,""))+" · "+total;
     chats.set(id,history);
