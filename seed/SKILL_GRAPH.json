@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "extract",
+      "version": 1,
+      "status": "IMPLEMENTED",
+      "enabled": true
+    },
+    {
+      "id": "score",
+      "version": 1,
+      "status": "IMPLEMENTED",
+      "enabled": true
+    },
+    {
+      "id": "compare",
+      "version": 1,
+      "status": "IMPLEMENTED",
+      "enabled": true
+    },
+    {
+      "id": "recall",
+      "version": 1,
+      "status": "IMPLEMENTED",
+      "enabled": true
+    }
+  ],
+  "edges": [
+    {
+      "source": "compare",
+      "target": "score",
+      "type": "depends"
+    },
+    {
+      "source": "compare",
+      "target": "extract",
+      "type": "composition"
+    },
+    {
+      "source": "recall",
+      "target": "extract",
+      "type": "complement"
+    },
+    {
+      "source": "extract",
+      "target": "score",
+      "type": "transfer_candidate"
+    }
+  ]
+}

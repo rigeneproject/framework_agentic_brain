@@ -1,0 +1,1 @@
+{"api_calls": 0, "baseline": 0.6666666666666666, "baseline_false_accepts": 6, "candidate": 0.7777777777777778, "candidate_false_accepts": 0, "delta": 0.11111111111111116, "n": 18, "passed": false, "regressions": 2, "tokens_scanned_per_arm": 41, "version": 1}

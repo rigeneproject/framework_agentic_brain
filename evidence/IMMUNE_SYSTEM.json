@@ -1,0 +1,1 @@
+{"allowed_candidate": ["unique_label"], "auto_promote": false, "contradiction": "flag distinct labels", "default": "deny", "human_veto": true, "quarantine": true, "rollback": "discard candidate and select previous verified snapshot", "stop": "STOP", "version": 1}

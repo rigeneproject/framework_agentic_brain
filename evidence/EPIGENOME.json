@@ -1,0 +1,1 @@
+{"corrections": [], "experiences": [], "history": [{"evidence": "GOEF-INIT-001", "previous": null, "reason": "initial reference", "version": 1}], "preferences": {"offline": "deterministic first"}, "strategies": ["abstain on ambiguity"], "version": 1}

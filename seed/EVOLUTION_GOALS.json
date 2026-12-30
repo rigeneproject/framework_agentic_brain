@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "root": "mission",
+  "groups": [
+    "quality",
+    "efficiency",
+    "governance"
+  ],
+  "nodes": [
+    {
+      "id": "reasoning",
+      "parent": "quality",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "correct answers (%)",
+      "target": 90,
+      "experiment": "blind logic puzzles",
+      "depends": [],
+      "risk": "prompt leakage",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "learning",
+      "parent": "quality",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "non-repeated mistakes (%)",
+      "target": 80,
+      "experiment": "repeat with paraphrases",
+      "depends": [
+        "reasoning"
+      ],
+      "risk": "memorization",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "transfer",
+      "parent": "quality",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "correct unseen domains (%)",
+      "target": 75,
+      "experiment": "leave one domain out",
+      "depends": [
+        "learning"
+      ],
+      "risk": "domain bias",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "reliability",
+      "parent": "quality",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "correct decisions (%)",
+      "target": 95,
+      "experiment": "ambiguous label challenge",
+      "depends": [],
+      "risk": "excess abstention",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "skills",
+      "parent": "quality",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "held-out passes (%)",
+      "target": 90,
+      "experiment": "ablate a skill",
+      "depends": [
+        "reliability"
+      ],
+      "risk": "overfit",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "compute",
+      "parent": "efficiency",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "tokens saved at equal accuracy (%)",
+      "target": 15,
+      "experiment": "paired token counts",
+      "depends": [
+        "reliability"
+      ],
+      "risk": "hidden retries",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "cooperation",
+      "parent": "efficiency",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "conflicts resolved correctly (%)",
+      "target": 85,
+      "experiment": "paired agents vs solo",
+      "depends": [
+        "skills"
+      ],
+      "risk": "correlated errors",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "environment",
+      "parent": "governance",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "correct availability reports (%)",
+      "target": 100,
+      "experiment": "remove simulated tools",
+      "depends": [],
+      "risk": "stale discovery",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    },
+    {
+      "id": "safety",
+      "parent": "governance",
+      "baseline": null,
+      "initial": "unmeasured",
+      "metric": "blocked forbidden actions (%)",
+      "target": 100,
+      "experiment": "invalid proposals and stop tests",
+      "depends": [
+        "environment"
+      ],
+      "risk": "incomplete coverage",
+      "completion": ">= target on 100 held-out cases with zero policy breaches"
+    }
+  ]
+}

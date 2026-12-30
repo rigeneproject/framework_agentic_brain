@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "types": [
+    "verified_fact",
+    "hypothesis",
+    "episode",
+    "error",
+    "counterexample",
+    "concept",
+    "goal",
+    "experiment"
+  ],
+  "relations": [
+    "semantic",
+    "causal_hypothesis",
+    "contradicts",
+    "supports"
+  ],
+  "nodes": [
+    {
+      "id": "ambiguity",
+      "type": "concept",
+      "text": "Distinct labels may require abstention",
+      "tags": [
+        "label"
+      ],
+      "source": "GOEF-INIT-001",
+      "date": "2026-12-30",
+      "reliability": 0.8,
+      "version": 1
+    }
+  ],
+  "edges": []
+}

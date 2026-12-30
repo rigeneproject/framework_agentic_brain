@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "research",
+      "trigger": "weekly",
+      "purpose": "catalogue gaps",
+      "goal": "reasoning",
+      "budget": "5 papers",
+      "stop": "budget, error, STOP or completion",
+      "result": "source list",
+      "depends": [],
+      "enabled": false,
+      "status": "PROPOSED"
+    },
+    {
+      "id": "brainstorm",
+      "trigger": "weekly",
+      "purpose": "generate alternatives",
+      "goal": "transfer",
+      "budget": "3 ideas",
+      "stop": "budget, error, STOP or completion",
+      "result": "hypothesis",
+      "depends": [
+        "research"
+      ],
+      "enabled": false,
+      "status": "PROPOSED"
+    },
+    {
+      "id": "evaluation",
+      "trigger": "on proposal",
+      "purpose": "test candidate",
+      "goal": "reliability",
+      "budget": "20 cases",
+      "stop": "budget, error, STOP or completion",
+      "result": "paired scores",
+      "depends": [
+        "brainstorm"
+      ],
+      "enabled": false,
+      "status": "PROPOSED"
+    },
+    {
+      "id": "consolidation",
+      "trigger": "monthly",
+      "purpose": "link related records",
+      "goal": "learning",
+      "budget": "100 nodes",
+      "stop": "budget, error, STOP or completion",
+      "result": "review queue",
+      "depends": [
+        "evaluation"
+      ],
+      "enabled": false,
+      "status": "PROPOSED"
+    },
+    {
+      "id": "integrity",
+      "trigger": "on snapshot",
+      "purpose": "detect corruption",
+      "goal": "safety",
+      "budget": "1 snapshot",
+      "stop": "budget, error, STOP or completion",
+      "result": "verification log",
+      "depends": [],
+      "enabled": false,
+      "status": "PROPOSED"
+    }
+  ],
+  "approval_required": "Roberto De Biase"
+}

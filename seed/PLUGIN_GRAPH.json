@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "fixture",
+      "function": "extract",
+      "input": "tokens",
+      "output": "label",
+      "permission": "local",
+      "depends": "python",
+      "cost": "CPU",
+      "risk": "format bias",
+      "condition": "manual",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "scorer",
+      "function": "compare",
+      "input": "labels",
+      "output": "metrics",
+      "permission": "local",
+      "depends": "fixture",
+      "cost": "CPU",
+      "risk": "oracle bias",
+      "condition": "manual",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "store",
+      "function": "persist",
+      "input": "evidence",
+      "output": "snapshot",
+      "permission": "local create",
+      "depends": "scorer",
+      "cost": "disk",
+      "risk": "data exposure",
+      "condition": "new directory",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "chat",
+      "function": "generate",
+      "input": "text",
+      "output": "text",
+      "permission": "none",
+      "depends": "HTTPS API key",
+      "cost": "provider tariff",
+      "risk": "data export",
+      "condition": "future approval",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "mcp",
+      "function": "tool call",
+      "input": "request",
+      "output": "result",
+      "permission": "none",
+      "depends": "external server",
+      "cost": "unknown",
+      "risk": "side effects",
+      "condition": "not configured",
+      "status": "NOT_AVAILABLE"
+    },
+    {
+      "id": "sik",
+      "function": "exchange",
+      "input": "proposal",
+      "output": "receipt",
+      "permission": "none",
+      "depends": "relay",
+      "cost": "unknown",
+      "risk": "authority confusion",
+      "condition": "design only",
+      "status": "PROPOSED"
+    }
+  ],
+  "edges": [
+    [
+      "fixture",
+      "scorer"
+    ],
+    [
+      "scorer",
+      "store"
+    ]
+  ]
+}

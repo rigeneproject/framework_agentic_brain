@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "strategies": [
+    "abstain on ambiguity"
+  ],
+  "preferences": {
+    "offline": "deterministic first"
+  },
+  "experiences": [],
+  "corrections": [],
+  "history": [
+    {
+      "version": 1,
+      "reason": "initial reference",
+      "evidence": "GOEF-INIT-001",
+      "previous": null
+    }
+  ]
+}

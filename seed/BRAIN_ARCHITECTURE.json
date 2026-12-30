@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "perception",
+      "input": "text",
+      "output": "observations",
+      "responsibility": "normalize evidence",
+      "trigger": "input",
+      "to": [
+        "memory",
+        "association"
+      ],
+      "status": "SIMULATED",
+      "mechanism": "scripted role",
+      "independent_agent": false
+    },
+    {
+      "id": "association",
+      "input": "observations",
+      "output": "links",
+      "responsibility": "connect domains",
+      "trigger": "novelty",
+      "to": [
+        "creative",
+        "logic"
+      ],
+      "status": "SIMULATED",
+      "mechanism": "scripted role",
+      "independent_agent": false
+    },
+    {
+      "id": "logic",
+      "input": "labels",
+      "output": "decision",
+      "responsibility": "detect ambiguity",
+      "trigger": "fixture",
+      "to": [
+        "critical"
+      ],
+      "status": "IMPLEMENTED",
+      "mechanism": "local algorithm",
+      "independent_agent": false
+    },
+    {
+      "id": "creative",
+      "input": "links",
+      "output": "alternatives",
+      "responsibility": "diverge",
+      "trigger": "gap",
+      "to": [
+        "critical"
+      ],
+      "status": "SIMULATED",
+      "mechanism": "scripted role",
+      "independent_agent": false
+    },
+    {
+      "id": "memory",
+      "input": "tags",
+      "output": "episodes",
+      "responsibility": "retrieve context",
+      "trigger": "observation",
+      "to": [
+        "association"
+      ],
+      "status": "IMPLEMENTED",
+      "mechanism": "local algorithm",
+      "independent_agent": false
+    },
+    {
+      "id": "executive",
+      "input": "plan",
+      "output": "trial",
+      "responsibility": "run comparison",
+      "trigger": "manual run",
+      "to": [
+        "critical"
+      ],
+      "status": "IMPLEMENTED",
+      "mechanism": "local algorithm",
+      "independent_agent": false
+    },
+    {
+      "id": "metacognition",
+      "input": "errors",
+      "output": "limits",
+      "responsibility": "identify bias",
+      "trigger": "failure",
+      "to": [
+        "coordination"
+      ],
+      "status": "SIMULATED",
+      "mechanism": "scripted role",
+      "independent_agent": false
+    },
+    {
+      "id": "critical",
+      "input": "trial",
+      "output": "delta",
+      "responsibility": "score against oracle",
+      "trigger": "trial done",
+      "to": [
+        "metacognition",
+        "safety"
+      ],
+      "status": "IMPLEMENTED",
+      "mechanism": "local algorithm",
+      "independent_agent": false
+    },
+    {
+      "id": "coordination",
+      "input": "request",
+      "output": "plan",
+      "responsibility": "sequence stages",
+      "trigger": "manual run",
+      "to": [
+        "perception",
+        "executive"
+      ],
+      "status": "IMPLEMENTED",
+      "mechanism": "local algorithm",
+      "independent_agent": false
+    },
+    {
+      "id": "safety",
+      "input": "candidate",
+      "output": "quarantine",
+      "responsibility": "deny promotion",
+      "trigger": "proposal",
+      "to": [
+        "memory"
+      ],
+      "status": "IMPLEMENTED",
+      "mechanism": "local algorithm",
+      "independent_agent": false
+    }
+  ],
+  "multimodal": "NOT_AVAILABLE"
+}

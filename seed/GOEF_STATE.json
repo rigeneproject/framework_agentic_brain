@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "mode": "sandbox/proposal-only",
+  "release": "0.1.0",
+  "approval": "pending",
+  "network": false,
+  "scheduler": false,
+  "active_epigenome": 1
+}

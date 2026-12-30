@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "baseline": null,
+  "candidate": null,
+  "unit": "fraction correct",
+  "secondary": [
+    "false accepts",
+    "regressions",
+    "tokens scanned",
+    "API calls"
+  ]
+}
