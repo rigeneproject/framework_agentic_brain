@@ -7,7 +7,7 @@
 <main>
 <section>
 <div class="bar"><span id="dot"></span><strong id="active">Ollama locale</strong><span id="modelName"></span><button id="settings">Configura</button></div>
-<div id="stream" role="log" aria-live="polite">
+<button id="older" hidden>Carica messaggi precedenti</button><div id="stream" role="log" aria-live="polite">
 <div id="intro">
 <svg viewBox="0 0 160 110" width="148" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
 <ellipse cx="80" cy="55" rx="66" ry="25" transform="rotate(-28 80 55)"/><ellipse cx="80" cy="55" rx="66" ry="25" transform="rotate(28 80 55)"/><ellipse cx="80" cy="55" rx="26" ry="50"/><g fill="currentColor"><circle cx="80" cy="55" r="7"/><circle cx="54" cy="54" r="4"/><circle cx="110" cy="20" r="4"/><circle cx="132" cy="92" r="4"/></g></svg>
@@ -30,10 +30,19 @@
 <p>La chiave resta nella memoria di questa scheda. Le richieste cloud possono avere un costo.</p><button id="forget">Dimentica chiave</button></div>
 <button id="apply">Applica configurazione</button>
 <p id="info" role="status"></p>
+<label for="threads">Conversazioni sul PC</label>
+<select id="threads"></select>
+<hr><h3>Modalità agentica</h3>
+<label for="mode">Permessi sulla cartella</label>
+<select id="mode"><option value="">Disattivati</option><option value="read">Sola lettura</option><option value="write">Lettura e scrittura con conferma</option></select>
+<p id="scope">Nessun accesso ai file.</p>
+<button id="pick" disabled>Scegli cartella…</button>
+<button id="revoke" hidden>Revoca accesso</button>
+<p id="warning"></p>
 <hr><h3>Attività GOEF</h3>
 <div class="line">Turni conclusi<strong id="turns">0</strong></div>
 <div class="line">Azioni eseguite<strong id="actions">0</strong></div>
 <div class="line">Limite per turno<strong id="limit">1 azione</strong></div>
-<hr><p>Chat visibile fino alla chiusura della scheda. GOEF registra le sessioni sul PC in SQLite. Evita dati sensibili nei messaggi.</p>
+<hr><p>Cronologia senza limite di turni. Il contesto del modello è limitato. GOEF registra le sessioni sul PC in SQLite. Evita dati sensibili nei messaggi.</p>
 </aside>
 </main></body></html>

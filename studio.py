@@ -7,6 +7,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, ProxyHandler, Request
 
 import brain as b
+import workspace as ws
+import conversations as chats
 import goef as g
 
 LOCAL = "http://127.0.0.1:11434/api/"
@@ -34,13 +36,17 @@ def models():
 
 def generate_local(model, state):
     policy = b.policy()
+    folder = ws.ACTIVE.get()
     plan = state["phase"] == "plan"
     instruction = ("Return ONLY a plan object. Choose a valid goal. " if plan else
                    "Plan already accepted. Return ONLY one action or final object. "
                    "Use the sum tool once for integer addition. Never repeat an action. "
                    "If you have the result, return final. ")
-    if state["receipts"]:
-        instruction = "Return ONLY a final object. No more actions. Cite only [1]. "
+    finished = bool(state["receipts"]) and (not folder or not state["remaining"] or
+               state["receipts"][-1]["tool"] == "write_file")
+    ids = [r["id"] for r in state["receipts"]]
+    if finished:
+        instruction = "Return ONLY a final object. Cite receipts " + str(ids) + ". "
     instruction += "Use the task language for all public text. Rispondi nella lingua della domanda. No private reasoning."
     def schema(**fields):
         return dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
@@ -50,10 +56,10 @@ def generate_local(model, state):
         return {"type": "string", "enum": list(values)}
 
     final = schema(kind=choice("final"), answer=text, limits=text,
-                   receipts=dict(type="array",items=dict(type="integer",enum=[1]),minItems=len(state["receipts"]),maxItems=len(state["receipts"])))
+                   receipts=dict(type="array",items=dict(type="integer",enum=ids or [1]),minItems=len(state["receipts"]),maxItems=len(state["receipts"])))
     if plan:
         shape = schema(kind=choice("plan"), goal=choice(*policy["goals"]), plan=text)
-    elif state["receipts"]:
+    elif finished:
         shape = final
     else:
         actions = [schema(kind=choice("action"), tool=choice(k), value=v)
@@ -61,6 +67,10 @@ def generate_local(model, state):
                                 ("count",text), ("metrics",choice("E001")),
                                 ("goal",choice(*policy["goals"])), ("propose",text)]
                    if k not in [r["tool"] for r in state["receipts"]]]
+        if folder:
+            for tool in folder.tools:
+                parameter = schema(path=text,content=text) if tool=="write_file" else text
+                actions.append(schema(kind=choice("action"), tool=choice(tool), value=parameter))
         shape = {"oneOf": [final] + actions}
     context = {k:state[k] for k in ("previous_turns","plan","receipts") if k in state}
     messages = [dict(role="system", content=g.encode(policy) + "\n" + instruction),
@@ -79,13 +89,15 @@ def respond(data):
     else:
         b.require(provider in CLOUD and key and key.isascii())
     history = data.get("history", [])
-    b.require(isinstance(history, list) and len(history) <= 6)
+    b.require(isinstance(history, list))
     turns = [dict(user=b.string(t["user"]), answer=b.string(t["answer"], 8000)) for t in history]
     while len(g.encode(turns)) > 4800:
         turns.pop(0)
+    if "thread" in data:
+        turns = chats.recent(data)
     task = b.string(data["task"])
     if key:
-        b.require(key not in g.encode(data["history"]) and key not in task)
+        b.require(key not in g.encode(turns) and key not in task)
 
     def generate(state):
         context = dict(state, previous_turns=turns)
@@ -93,7 +105,17 @@ def respond(data):
             return generate_local(model, context)
         return b.chat(context, CLOUD[provider], model, key)
 
-    return b.run(task, generate)
+    folder = ws.get(data) if data.get("token") else None
+    if folder and provider != "Ollama":
+        b.require(data.get("share") is True)
+    context_token = ws.ACTIVE.set(folder)
+    try:
+        result = b.run(task, generate)
+        if "thread" in data:
+            chats.record(data, result)
+        return result
+    finally:
+        ws.ACTIVE.reset(context_token)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -134,6 +156,17 @@ class Handler(BaseHTTPRequestHandler):
             obj = json.loads(self.rfile.read(size))
             if self.path == "/models":
                 result = models()
+            elif self.path == "/threads":
+                result = chats.threads(obj)
+            elif self.path == "/history":
+                result = chats.recent(obj, page=True)
+            elif self.path == "/grant":
+                chats.identity(obj)
+                result = ws.grant(obj)
+            elif self.path == "/revoke":
+                result = ws.revoke(obj["token"])
+            elif self.path == "/save":
+                result = chats.commit(obj)
             elif self.path == "/chat":
                 if not LOCK.acquire(False):
                     return self.send_data(409, {"error": "Agente occupato. Attendi la fine del turno."})
@@ -143,6 +176,8 @@ class Handler(BaseHTTPRequestHandler):
                     LOCK.release()
             else:
                 return self.send_data(404, {})
+        except ws.Denied as exc:
+            error = str(exc)
         except HTTPError as exc:
             error = {401: "Chiave API rifiutata.", 403: "Accesso negato dal provider.",
                      429: "Quota o limite richieste raggiunto.", 404: "Modello non trovato."}.get(
