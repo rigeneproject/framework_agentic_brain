@@ -4,6 +4,30 @@ const configs = new Map(), chats = new Map();
 const defaults = {OpenAI:"gpt-4.1-mini","Ollama Cloud":"gemma4:31b", Gemini:"gemini-2.5-flash",Groq:"llama-3.3-70b-versatile"};
 let current, busy=false, loading=false;
 let thread="", grant=null, total=0, actionCount=0, more=false, revision=0;
+function showUsage(s,last=false){
+  const percent=s.budget?Math.min(100,Math.round(100*s.used/s.budget)):0;
+  $("meter").value=percent;
+  $("windowSize").value=String(s.tokens);
+  note("contextStats",(last?"Ultima richiesta":"Stima per il prossimo turno")+" · "+percent+
+    "% del budget storico · "+s.recent+" turni integrali · "+s.older+" in archivio · "+s.extracts+" estratti");
+  $("extractBox").hidden=!s.extracts;
+  note("extracts",s.preview.map(x=>"#"+x.seq+" · Tu: "+x.user+"\nAgente: "+x.answer).join("\n\n"));
+}
+async function loadWindow(tokens){
+  const rev=revision,local=current.provider==="Ollama";
+  const choices=local?[4096,8192,16384,32768]:[4096,8192,16384,32768,65536,131072];
+  $("windowSize").replaceChildren(...choices.map(n=>new Option(n.toLocaleString("it-IT")+" token",n)));
+  const s=await request("/context",{...profile(),tokens});
+  if(rev!==revision)return;
+  showUsage(s);
+  note("windowHint",local?"Automatica · Più contesto richiede più RAM o VRAM. Il limite effettivo dipende dal modello.":"Automatica · Budget stimato. Verifica il limite del modello e i costi del provider.");
+}
+$("windowSize").onchange=async()=>{
+  loading=true;controls();
+  try{await loadWindow(Number($("windowSize").value));}
+  catch{note("contextStats","Configurazione non salvata. Riapri la chat.",true);}
+  finally{loading=false;controls();}
+};
 function profile(){
   return {provider:current.provider,model:current.model,thread};
 }
@@ -21,6 +45,11 @@ function revoke(){
 function reset(){
   window.stopCycles?.();
   revision++;
+  $("windowSize").disabled=true;
+  $("windowSize").replaceChildren();
+  $("meter").value=0;
+  $("extractBox").hidden=true;
+  note("extracts","");note("contextStats","Seleziona un modello.");note("windowHint","");
   revoke();
   thread="";
   total=actionCount=0;
@@ -45,6 +74,8 @@ async function restore(selected){
     $("threads").value=thread;
     total=match?.turns||0;actionCount=match?.actions||0;
     const items=match?await request("/history",profile()):[];
+    if(rev!==revision)return;
+    await loadWindow();
     if(rev!==revision)return;
     chats.set(channel(current),items);
     more=items.length<total;
@@ -128,6 +159,7 @@ function controls(){
   for(const id of ["new","provider","model","models","key","apply","forget","refresh","older","threads"])
     $(id).disabled=busy||loading;
   $("send").disabled=busy||loading||!current||!thread;
+  $("windowSize").disabled=busy||loading||!current||!thread;
   $("mode").disabled=busy||loading||!current||!thread;
   $("pick").disabled=$("mode").disabled||!$("mode").value;
   $("older").hidden=!more;
@@ -262,6 +294,7 @@ $("prompt").onsubmit=async e=>{
     const token=grant?.token;
     const reply=await request("/chat",{...current,task,thread,token,share:!!token});
     if(reply.phase!=="done")throw Error("Turno incompleto");
+    if(reply.context_usage){showUsage(reply.context_usage,true);delete reply.context_usage;}
     history.push({user:task,reply,access:token});
     total++;actionCount+=reply.receipts.length;
     window.notifyModules?.();

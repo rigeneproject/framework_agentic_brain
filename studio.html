@@ -17,7 +17,7 @@
 <button data-task="Consulta l’obiettivo learning con lo strumento goal e proponi un esperimento."><b>◎</b> Esplora un obiettivo</button></div>
 </div></div>
 <footer><div role="status" id="status"></div>
-<form id="prompt"><textarea aria-label="Messaggio" id="task" maxlength="4000" rows="2" placeholder="Scrivi un messaggio…" required></textarea>
+<form id="prompt"><textarea aria-label="Messaggio" id="task" maxlength="12000" rows="2" placeholder="Scrivi un messaggio…" required></textarea>
 <button id="send" title="Invia" aria-label="Invia">↑</button></form>
 <small>Invio per inviare · Maiusc + Invio per andare a capo</small></footer>
 </section>
@@ -32,6 +32,15 @@
 <p id="info" role="status"></p>
 <label for="threads">Conversazioni sul PC</label>
 <select id="threads"></select>
+<details id="contextBox" open>
+<summary>Contesto e autocompattazione</summary>
+<label for="windowSize">Finestra della conversazione</label>
+<select id="windowSize" disabled></select>
+<progress id="meter" max="100" value="0"></progress>
+<p id="contextStats" role="status">Seleziona un modello.</p>
+<details id="extractBox" hidden><summary>Estratti dei turni precedenti</summary><pre id="extracts"></pre></details>
+<p id="windowHint"></p>
+</details>
 <hr><h3>Modalità agentica</h3>
 <label for="mode">Permessi sulla cartella</label>
 <select id="mode"><option value="">Disattivati</option><option value="read">Sola lettura</option><option value="write">Lettura e scrittura con conferma</option></select>

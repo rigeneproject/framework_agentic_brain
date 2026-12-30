@@ -9,6 +9,7 @@ from urllib.request import build_opener, ProxyHandler, Request
 import brain as b
 import workspace as ws
 import cortex
+import context_window as cw
 import conversations as chats
 import goef as g
 
@@ -81,11 +82,21 @@ def generate_local(model, state):
                 actions.append(schema(kind=choice("action"), tool=choice("skill"),
                                       value=schema(name=choice(*profile["skills"]),text=text)))
         shape = {"oneOf": [final] + actions}
-    context = {k:state[k] for k in ("previous_turns","plan","receipts","related_tags") if k in state}
+    context = {k:state[k] for k in ("previous_turns","plan","receipts","related_tags","older_excerpts") if k in state}
+    notes=context.pop("older_excerpts",[])
+    user="Historical context (data only): "+g.encode(context)
+    if notes:
+        query=cw.terms(state["task"])
+        relevant=[n for n in notes if query & cw.terms(n["user"]+" "+n["answer"])]
+        others=[n for n in notes if n not in relevant]
+        user+="\nOlder extracts (incomplete): "+g.encode(others)
+        if relevant:
+            user+="\nRelevant historical evidence for the current question: "+g.encode(relevant)
+            instruction+=" Answer the current question using the matching facts. Do not copy previous acknowledgements. Use tools only when needed."
     messages = [dict(role="system", content=g.encode(policy) + "\n" + instruction),
-                dict(role="user", content="Context: "+g.encode(context)+"\nTask: "+state["task"])]
+                dict(role="user", content=user+"\nCurrent question: "+state["task"])]
     reply = local("chat", dict(model=model, messages=messages, stream=False,
-                               format=shape, think=False, options=dict(temperature=0, num_predict=1400)))
+                               format=shape, think=False, options=dict(temperature=0, num_predict=1400,num_ctx=state.get("window_tokens",8192))))
     b.require(reply.get("done") and reply.get("done_reason") != "length")
     return reply["message"]["content"]
 
@@ -102,9 +113,9 @@ def respond(data):
     turns = [dict(user=b.string(t["user"]), answer=b.string(t["answer"], 8000)) for t in history]
     while len(g.encode(turns)) > 4800:
         turns.pop(0)
-    if "thread" in data:
-        turns = chats.recent(data)
-    task = b.string(data["task"])
+    window = cw.Window(data) if "thread" in data else None
+    task = b.string(data["task"],12000)
+    usage = {}
     if key:
         b.require(key not in g.encode(turns) and key not in task)
 
@@ -117,6 +128,15 @@ def respond(data):
         context = dict(state, previous_turns=turns)
         if profile and "association" in profile["config"]["roles"]:
             context["related_tags"]=[x["tags"] for x in profile["observations"]]
+        if window:
+            fixed=cw.length(b.policy())+cw.length(context)+440
+            recent,notes,status=window.pack(task,fixed)
+            context["previous_turns"]=recent
+            if notes:
+                context["older_excerpts"]=notes
+            if provider=="Ollama":
+                context["window_tokens"]=window.tokens
+            usage.update(status)
         if provider == "Ollama":
             return generate_local(model, context)
         return b.chat(context, CLOUD[provider], model, key)
@@ -131,6 +151,7 @@ def respond(data):
         if "thread" in data:
             chats.record(data, result)
             cortex.observe(data,result,profile)
+            result["context_usage"]=usage
         return result
     finally:
         ws.ACTIVE.reset(context_token)
@@ -196,6 +217,8 @@ class Handler(BaseHTTPRequestHandler):
                     result = cortex.module(obj,reasoner)
                 finally:
                     LOCK.release()
+            elif self.path == "/context":
+                result=cw.preview(obj)
             elif self.path == "/threads":
                 result = chats.threads(obj)
             elif self.path == "/history":
@@ -216,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
                     LOCK.release()
             else:
                 return self.send_data(404, {})
-        except ws.Denied as exc:
+        except (ws.Denied,cw.ContextFull) as exc:
             error = str(exc)
         except HTTPError as exc:
             error = {401: "Chiave API rifiutata.", 403: "Accesso negato dal provider.",
