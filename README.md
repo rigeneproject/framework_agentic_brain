@@ -1,3 +1,15 @@
+# GOEF Studio · Interfaccia web
+
+Su Windows apri Ollama e fai doppio clic su **Avvia_GOEF.cmd**. Su altri sistemi esegui `python studio.py`. Il browser apre http://127.0.0.1:8787/ sul PC. Richiede Python 3.10+ e la libreria standard. Chiudi il server con Ctrl+C nella console.
+
+- **Ollama locale** interroga 127.0.0.1:11434 e propone i modelli installati. Se necessario avvia Ollama e premi Aggiorna. Seleziona un modello di chat con supporto JSON strutturato, quindi Applica configurazione. Il primo caricamento può richiedere alcuni minuti. Il filtro dei modelli esclude nomi cloud, embedding e reranker noti. Non tutti i modelli sono compatibili.
+- **OpenAI, Ollama Cloud, Gemini e Groq** usano endpoint predefiniti compatibili con Chat Completions. Verifica l'ID del modello sul tuo account, inserisci la chiave e premi Applica. La verifica avviene al primo messaggio. Chiavi e profili restano in memoria nella scheda e vengono trasmessi al server locale per ogni turno. Il server inoltra la chiave solo al provider selezionato. Le chiamate cloud possono avere un costo.
+- **Chat** distinta per coppia provider e modello. Il contesto comprende fino a sei scambi precedenti entro 4800 caratteri JSON. Il modello riceve anche profilo GOEF e ricevute. Limite di una azione per turno locale e quattro per turno cloud. Espandi ogni risposta per verificare piano, limiti e ricevute.
+- **Privacy** Usa il servizio su un computer fidato. Non esporlo in rete. Non incollare segreti nella chat. Nuova chat azzera il contesto attivo. Ricaricando la pagina si perdono chiavi e cronologia visibile. Le registrazioni del runtime in runs/brain.sqlite3 rimangono in chiaro sul PC. Nei profili cloud la chiave dimenticata va reinserita. I messaggi con formato non valido vengono bloccati.
+
+Per ottenere anche Studio usa il ramo main. Il tag v0.2.0 contiene solo la versione a riga di comando descritta di seguito.
+
+
 # Framework Agentic Brain · GOEF v0.2.0
 
 Un runtime per agenti che condividono la stessa procedura di lavoro. Il modello propone un piano, richiede azioni e formula una risposta. Python verifica ogni passaggio e produce le ricevute. Il laboratorio GOEF v0.1 resta riproducibile separatamente.

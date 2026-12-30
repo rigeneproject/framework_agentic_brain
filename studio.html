@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOEF Studio</title><link rel="stylesheet" href="studio.css"><script defer src="studio.js"></script></head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 42 42" width="36" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="21" cy="21" r="16"/><path d="M7 13h18l9 16H16zM16 29l9-16"/><circle cx="25" cy="13" r="3" fill="currentColor"/></svg>GOEF <span>Studio</span></div>
+<button id="new">＋ Nuova chat</button></header>
+<main>
+<section>
+<div class="bar"><span id="dot"></span><strong id="active">Ollama locale</strong><span id="modelName"></span><button id="settings">Configura</button></div>
+<div id="stream" role="log" aria-live="polite">
+<div id="intro">
+<svg viewBox="0 0 160 110" width="148" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+<ellipse cx="80" cy="55" rx="66" ry="25" transform="rotate(-28 80 55)"/><ellipse cx="80" cy="55" rx="66" ry="25" transform="rotate(28 80 55)"/><ellipse cx="80" cy="55" rx="26" ry="50"/><g fill="currentColor"><circle cx="80" cy="55" r="7"/><circle cx="54" cy="54" r="4"/><circle cx="110" cy="20" r="4"/><circle cx="132" cy="92" r="4"/></g></svg>
+<h1>Come posso aiutarti?</h1><p>Inizia una conversazione o prova uno strumento GOEF.</p>
+<div id="examples"><button data-task="Usa lo strumento sum per sommare 17, 25 e 83."><b>∑</b> Calcola una somma</button>
+<button data-task="Leggi le metriche E001 con lo strumento metrics e spiega le regressioni."><b>↗</b> Analizza E001</button>
+<button data-task="Consulta l’obiettivo learning con lo strumento goal e proponi un esperimento."><b>◎</b> Esplora un obiettivo</button></div>
+</div></div>
+<footer><div role="status" id="status"></div>
+<form id="prompt"><textarea aria-label="Messaggio" id="task" maxlength="4000" rows="2" placeholder="Scrivi un messaggio…" required></textarea>
+<button id="send" title="Invia" aria-label="Invia">↑</button></form>
+<small>Invio per inviare · Maiusc + Invio per andare a capo</small></footer>
+</section>
+<aside id="panel">
+<h2>Configurazione</h2>
+<label for="provider">Provider</label><select id="provider"><option value="Ollama">Ollama locale</option><option>OpenAI</option><option>Ollama Cloud</option><option>Gemini</option><option>Groq</option></select>
+<div id="local"><div class="line"><label for="models">Modello installato</label><button id="refresh" title="Rileva modelli">↻ Aggiorna</button></div><select id="models"></select><p id="connection" role="status"></p></div>
+<div id="remote" hidden><label for="model">ID modello</label><input id="model" maxlength="150" spellcheck="false">
+<label for="key">Chiave API</label><input type="password" id="key" autocomplete="off" placeholder="Incolla la chiave">
+<p>La chiave resta nella memoria di questa scheda. Le richieste cloud possono avere un costo.</p><button id="forget">Dimentica chiave</button></div>
+<button id="apply">Applica configurazione</button>
+<p id="info" role="status"></p>
+<hr><h3>Attività GOEF</h3>
+<div class="line">Turni conclusi<strong id="turns">0</strong></div>
+<div class="line">Azioni eseguite<strong id="actions">0</strong></div>
+<div class="line">Limite per turno<strong id="limit">1 azione</strong></div>
+<hr><p>Chat visibile fino alla chiusura della scheda. GOEF registra le sessioni sul PC in SQLite. Evita dati sensibili nei messaggi.</p>
+</aside>
+</main></body></html>

@@ -1,0 +1,169 @@
+"""GOEF Studio: single-user loopback interface."""
+import json
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.error import HTTPError, URLError
+from urllib.request import build_opener, ProxyHandler, Request
+
+import brain as b
+import goef as g
+
+LOCAL = "http://127.0.0.1:11434/api/"
+CLOUD = {
+    "OpenAI": "https://api.openai.com/v1/chat/completions",
+    "Ollama Cloud": "https://ollama.com/v1/chat/completions",
+    "Gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "Groq": "https://api.groq.com/openai/v1/chat/completions",
+}
+LOCK = threading.Lock()
+
+
+def local(route, data=None):
+    req = Request(LOCAL + route, data=g.encode(data).encode() if data else None,
+                  headers={"Content-Type": "application/json"})
+    with build_opener(ProxyHandler({}), b.NoRedirect()).open(req, timeout=240 if data else 5) as r:
+        return json.loads(r.read(2_000_000))
+
+
+def models():
+    return sorted(m["name"] for m in local("tags")["models"]
+                  if not m.get("remote_model") and not m.get("remote_host")
+                  and not any(x in m["name"].lower() for x in ("cloud", "embed", "rerank")))
+
+
+def generate_local(model, state):
+    policy = b.policy()
+    plan = state["phase"] == "plan"
+    instruction = ("Return ONLY a plan object. Choose a valid goal. " if plan else
+                   "Plan already accepted. Return ONLY one action or final object. "
+                   "Use the sum tool once for integer addition. Never repeat an action. "
+                   "If you have the result, return final. ")
+    if state["receipts"]:
+        instruction = "Return ONLY a final object. No more actions. Cite only [1]. "
+    instruction += "Use the task language for all public text. Rispondi nella lingua della domanda. No private reasoning."
+    def schema(**fields):
+        return dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
+
+    text = {"type": "string"}
+    def choice(*values):
+        return {"type": "string", "enum": list(values)}
+
+    final = schema(kind=choice("final"), answer=text, limits=text,
+                   receipts=dict(type="array",items=dict(type="integer",enum=[1]),minItems=len(state["receipts"]),maxItems=len(state["receipts"])))
+    if plan:
+        shape = schema(kind=choice("plan"), goal=choice(*policy["goals"]), plan=text)
+    elif state["receipts"]:
+        shape = final
+    else:
+        actions = [schema(kind=choice("action"), tool=choice(k), value=v)
+                   for k, v in [("sum", {"type":"array","items":{"type":"integer"}}),
+                                ("count",text), ("metrics",choice("E001")),
+                                ("goal",choice(*policy["goals"])), ("propose",text)]
+                   if k not in [r["tool"] for r in state["receipts"]]]
+        shape = {"oneOf": [final] + actions}
+    context = {k:state[k] for k in ("previous_turns","plan","receipts") if k in state}
+    messages = [dict(role="system", content=g.encode(policy) + "\n" + instruction),
+                dict(role="user", content="Context: "+g.encode(context)+"\nTask: "+state["task"])]
+    reply = local("chat", dict(model=model, messages=messages, stream=False,
+                               format=shape, think=False, options=dict(temperature=0, num_predict=1400)))
+    b.require(reply.get("done") and reply.get("done_reason") != "length")
+    return reply["message"]["content"]
+
+
+def respond(data):
+    provider, model = data["provider"], b.string(data["model"], 150)
+    key = data.get("key", "").strip()
+    if provider == "Ollama":
+        b.require(not key and model in models())
+    else:
+        b.require(provider in CLOUD and key and key.isascii())
+    history = data.get("history", [])
+    b.require(isinstance(history, list) and len(history) <= 6)
+    turns = [dict(user=b.string(t["user"]), answer=b.string(t["answer"], 8000)) for t in history]
+    while len(g.encode(turns)) > 4800:
+        turns.pop(0)
+    task = b.string(data["task"])
+    if key:
+        b.require(key not in g.encode(data["history"]) and key not in task)
+
+    def generate(state):
+        context = dict(state, previous_turns=turns)
+        if provider == "Ollama":
+            return generate_local(model, context)
+        return b.chat(context, CLOUD[provider], model, key)
+
+    return b.run(task, generate)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def send_data(self, status, obj, mime="application/json"):
+        raw = obj if isinstance(obj, bytes) else g.encode(obj).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; "
+                         "object-src 'none'; base-uri 'none'; form-action 'none'")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def valid(self):
+        return self.headers.get("Host") == "127.0.0.1:" + str(self.server.server_port)
+
+    def do_GET(self):
+        assets = {"/": ("studio.html", "text/html"), "/studio.js": ("studio.js", "text/javascript"),
+                  "/studio.css": ("studio.css", "text/css")}
+        if not self.valid() or self.path not in assets:
+            return self.send_data(404, {})
+        name, mime = assets[self.path]
+        self.send_data(200, (g.ROOT / name).read_bytes(), mime)
+
+    def do_POST(self):
+        if (not self.valid() or self.headers.get("Origin") != "http://" + self.headers["Host"]
+                or self.headers.get("X-GOEF") != "studio"
+                or self.headers.get_content_type() != "application/json"):
+            return self.send_data(403, {})
+        try:
+            size = int(self.headers["Content-Length"])
+            b.require(0 < size <= 350000)
+            obj = json.loads(self.rfile.read(size))
+            if self.path == "/models":
+                result = models()
+            elif self.path == "/chat":
+                if not LOCK.acquire(False):
+                    return self.send_data(409, {"error": "Agente occupato. Attendi la fine del turno."})
+                try:
+                    result = respond(obj)
+                finally:
+                    LOCK.release()
+            else:
+                return self.send_data(404, {})
+        except HTTPError as exc:
+            error = {401: "Chiave API rifiutata.", 403: "Accesso negato dal provider.",
+                     429: "Quota o limite richieste raggiunto.", 404: "Modello non trovato."}.get(
+                         exc.code, f"Errore HTTP {exc.code}. Controlla modello e compatibilità.")
+        except InterruptedError:
+            error = "STOP attivo nella cartella GOEF."
+        except (URLError, TimeoutError, ConnectionError):
+            error = "Connessione non riuscita o scaduta. Verifica il provider e riprova."
+        except Exception:
+            error = "Turno bloccato. Verifica il formato GOEF, il modello e i dati inseriti."
+        else:
+            return self.send_data(200, result)
+        self.send_data(400, {"error": error})
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 8787), Handler) as server:
+        url = "http://127.0.0.1:8787/"
+        print(url, " - Ctrl+C per chiudere", flush=True)
+        webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
